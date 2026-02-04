@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Game đua ngựa quay số may mắn - Lucky Draw với Canvas 2D" />
+  <title>🐴 Horse Race Lucky Draw</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+
+<body>
+  <div id="app">
+    <div class="game-container">
+      <!-- Main Game Canvas -->
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Settings Button -->
+      <button id="settings-btn" class="settings-btn" title="Cài đặt">⚙️</button>
+
+      <!-- Results Button (appears after race) -->
+      <button id="results-btn" class="results-btn hidden" title="Xem kết quả">🏆</button>
+
+      <!-- Results Modal with Fireworks -->
+      <div id="results-modal" class="modal hidden">
+        <div class="results-modal-wrapper">
+          <canvas id="fireworks-canvas"></canvas>
+          <div class="modal-panel results-panel">
+            <h2>🏆 KẾT QUẢ CUỘC ĐUA</h2>
+            <div id="podium-container" class="podium-container">
+              <!-- Top 1-2-3 Podium -->
+              <div class="podium-top3">
+                <div class="podium-entry podium-2nd" data-rank="2"></div>
+                <div class="podium-entry podium-1st" data-rank="1"></div>
+                <div class="podium-entry podium-3rd" data-rank="3"></div>
+              </div>
+              <!-- Top 4+ Flat Row -->
+              <div id="podium-rest" class="podium-rest"></div>
+            </div>
+            <div class="modal-buttons">
+              <button id="results-close" class="btn btn-primary">Đóng</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Import Modal -->
+      <div id="import-modal" class="modal hidden">
+        <div class="modal-panel import-panel">
+          <h2>📥 IMPORT DANH SÁCH</h2>
+
+          <!-- Drop Zone -->
+          <div id="drop-zone" class="drop-zone">
+            <div class="drop-zone-content">
+              <span class="drop-icon">📂</span>
+              <p>Kéo thả file CSV/Excel vào đây</p>
+              <p class="drop-hint">hoặc click để chọn file</p>
+            </div>
+            <input type="file" id="file-input" accept=".csv,.xlsx,.xls" hidden>
+          </div>
+
+          <!-- Column Selector (hidden until file loaded) -->
+          <div id="column-selector" class="setting-group hidden">
+            <label for="name-column">Cột tên người chơi</label>
+            <select id="name-column" class="select-input"></select>
+          </div>
+
+          <!-- Preview Table -->
+          <div id="preview-container" class="preview-container hidden">
+            <div class="preview-header">
+              <span>Xem trước (<span id="preview-count">0</span> người)</span>
+              <span id="duplicate-warning" class="warning-badge hidden">⚠️ <span id="duplicate-count">0</span> trùng
+                lặp</span>
+            </div>
+            <div class="preview-table-wrapper">
+              <table id="preview-table" class="preview-table">
+                <thead>
+                  <tr></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="modal-buttons">
+            <button id="import-confirm" class="btn btn-primary" disabled>Import</button>
+            <button id="import-cancel" class="btn btn-secondary">Hủy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Participant Manager Modal -->
+      <div id="participant-modal" class="modal hidden">
+        <div class="modal-panel participant-panel">
+          <h2>👥 QUẢN LÝ NGƯỜI CHƠI</h2>
+
+          <div class="participant-stats">
+            <span>Tổng số: <strong id="participant-total">0</strong></span>
+            <div class="participant-actions-header">
+              <button id="reload-json-btn" class="btn btn-primary btn-sm">🔄 Reload JSON</button>
+              <button id="export-json-btn" class="btn btn-secondary btn-sm">📤 Export</button>
+              <button id="clear-all-btn" class="btn btn-danger btn-sm">🗑️ Xóa hết</button>
+            </div>
+          </div>
+
+          <!-- Add Player Form -->
+          <div class="add-player-form">
+            <input type="text" id="new-player-name" placeholder="Nhập tên người chơi..." class="input-text">
+            <select id="new-player-avatar" class="select-input avatar-select">
+              <option value="">-- Chọn avatar --</option>
+            </select>
+            <button id="add-player-btn" class="btn btn-primary btn-sm">➕ Thêm</button>
+          </div>
+
+          <div id="participant-list" class="participant-list">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="modal-buttons">
+            <button id="start-race-btn" class="btn btn-primary">🏁 Bắt đầu đua</button>
+            <button id="participant-close" class="btn btn-secondary">Đóng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Modal -->
+      <div id="settings-modal" class="settings-modal hidden">
+        <div class="settings-panel">
+          <h2>⚙️ CÀI ĐẶT PHIÊN ĐUA</h2>
+
+          <div class="setting-group">
+            <label for="top-n-slider">Số người thắng (Top N)</label>
+            <div class="slider-container">
+              <input type="range" id="top-n-slider" min="1" max="50" value="3">
+              <span id="top-n-value" class="slider-value">3</span>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label for="duration-slider">Thời gian đua (giây)</label>
+            <div class="slider-container">
+              <input type="range" id="duration-slider" min="10" max="120" value="30">
+              <span id="duration-value" class="slider-value">30s</span>
+            </div>
+          </div>
+
+          <!-- Import Data Section -->
+          <div class="setting-group import-section">
+            <label>Danh sách người chơi</label>
+            <div class="import-actions">
+              <button id="import-btn" class="btn btn-import">📥 Import CSV/Excel</button>
+              <button id="manage-btn" class="btn btn-secondary btn-sm">👥 Quản lý</button>
+            </div>
+            <div id="participant-count-display" class="participant-count">
+              <span>Đã import: <strong id="settings-participant-count">0</strong> người</span>
+            </div>
+          </div>
+
+          <div class="settings-buttons">
+            <button id="settings-save" class="btn btn-primary">Lưu</button>
+            <button id="settings-close" class="btn btn-secondary">Đóng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- UI Overlay Screens (managed by State Machine) -->
+      <div id="screen-setup" class="screen"></div>
+      <div id="screen-ready" class="screen"></div>
+      <div id="screen-racing" class="screen"></div>
+      <div id="screen-finish" class="screen"></div>
+      <div id="screen-review" class="screen"></div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
