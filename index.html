@@ -15,11 +15,15 @@
       <!-- Main Game Canvas -->
       <canvas id="game-canvas"></canvas>
 
-      <!-- Settings Button -->
-      <button id="settings-btn" class="settings-btn" title="Cài đặt">⚙️</button>
-
+      <!-- Top Right Control Buttons -->
       <!-- Results Button (appears after race) -->
       <button id="results-btn" class="results-btn hidden" title="Xem kết quả">🏆</button>
+
+      <!-- Start Game Button -->
+      <button id="start-btn" class="start-btn" title="Bắt đầu đua">▶️</button>
+
+      <!-- Settings Button -->
+      <button id="settings-btn" class="settings-btn" title="Cài đặt">⚙️</button>
 
       <!-- Results Modal with Fireworks -->
       <div id="results-modal" class="modal hidden">
@@ -40,6 +44,35 @@
             <div class="modal-buttons">
               <button id="results-close" class="btn btn-primary">Đóng</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Race Start Confirmation Modal -->
+      <div id="race-start-modal" class="modal hidden">
+        <div class="modal-panel race-start-panel">
+          <h2>🏇 CHUẨN BỊ XUẤT PHÁT</h2>
+          <p class="race-start-info">Cuộc đua sắp bắt đầu!</p>
+          <div class="race-start-count-row">
+            <span id="race-participant-count">0 người tham gia</span>
+            <button id="view-participants-btn" class="btn-icon-view" title="Xem danh sách">👥</button>
+          </div>
+          <div class="modal-buttons">
+            <button id="race-go-btn" class="btn btn-go">🏁 XUẤT PHÁT</button>
+            <button id="race-cancel-btn" class="btn btn-secondary">Hủy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Participants List Modal -->
+      <div id="participants-list-modal" class="modal hidden">
+        <div class="modal-panel participants-list-panel">
+          <h2>👥 DANH SÁCH NGƯỜI THAM GIA</h2>
+          <div id="participants-columns" class="participants-columns">
+            <!-- Columns will be populated dynamically -->
+          </div>
+          <div class="modal-buttons">
+            <button id="participants-list-close" class="btn btn-primary">Đóng</button>
           </div>
         </div>
       </div>
@@ -154,6 +187,19 @@
             </div>
             <div id="participant-count-display" class="participant-count">
               <span>Đã import: <strong id="settings-participant-count">0</strong> người</span>
+            </div>
+          </div>
+
+          <!-- Race History Export Section -->
+          <div class="setting-group history-section">
+            <label>📊 Lịch sử phiên đua</label>
+            <div class="history-info" id="history-info">
+              <span>Phiên hiện tại: <strong id="current-session-races">0</strong> cuộc đua</span>
+            </div>
+            <div class="history-actions">
+              <button id="export-history-csv-btn" class="btn btn-primary btn-sm">📥 Tải CSV</button>
+              <button id="export-history-json-btn" class="btn btn-secondary btn-sm">📥 Tải JSON</button>
+              <button id="clear-history-btn" class="btn btn-danger btn-sm">🗑️ Xóa lịch sử</button>
             </div>
           </div>
 

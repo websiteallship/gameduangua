@@ -9,24 +9,11 @@
 - ✅ Preview trước khi import
 - ✅ Cảnh báo trùng lặp
 
-### Quản lý Người chơi (v0.6.0)
+### Quản lý Người chơi (v0.6.0 & v0.9.0)
 - ✅ Danh sách người chơi với Avatar
 - ✅ Upload avatar thủ công (click vào ảnh)
 - ✅ Xóa từng người / Xóa tất cả
 - ✅ Export dữ liệu ra JSON
-- ✅ Tự động lưu LocalStorage + JSON Fallback
-
----
-
-## 2. CÀI ĐẶT PHIÊN ĐUA
-
-### Tham số cấu hình
-| Tham số | Phạm vi | Mặc định |
-|---------|---------|----------|
-| Số người thắng (Top N) | 1 → tổng người | 3 |
-| Thời gian đua | 10s → 120s | 30s |
-| Số lane hiển thị | 4 → 16 | 8 |
-| Mức độ kịch tính | 0 → 100 | 70 |
 
 ### Chế độ loại trừ
 - 🔘 **Manual Only**: Chỉ loại thủ công

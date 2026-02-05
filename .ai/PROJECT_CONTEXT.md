@@ -7,7 +7,7 @@
 
 | Field | Value |
 |-------|-------|
-| Version | 0.6.0-alpha |
+| Version | 0.9.0-alpha |
 | Phase | Development |
 | Last Updated | 2026-02-05 |
 

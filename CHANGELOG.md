@@ -17,6 +17,37 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ---
 
+## [0.9.0-alpha] - 2026-02-05
+
+### Added
+- **Race History System**:
+  - 📊 **History Tracking**: Tự động lưu kết quả mỗi phiên đua (session)
+  - 📥 **Export CSV**: Xuất kết quả ra file EXCEL (hỗ trợ tiếng Việt UTF-8)
+  - 📤 **Export JSON**: Sao lưu toàn bộ lịch sử ra JSON
+  - 🗑️ **Clear History**: Xóa nhanh toàn bộ lịch sử
+  - 🔢 **Session Stats**: Hiển thị số cuộc đua trong phiên hiện tại
+
+- **Advanced Participant Management**:
+  - ➖/➕ **Exclude/Include**: Loại người chơi khỏi phiên đua mà KHÔNG cần xóa
+  - 🚫 **Visual State**: Người bị loại hiển thị mờ + gạch ngang
+  - 📉 **Active Count**: Hiển thị số người tham gia thực tế (Active/Total)
+
+- **UX Improvements**:
+  - 🏁 **New Race Start Modal**: Thay thế overlay "SẴN SÀNG" cũ bằng modal HTML hiện đại
+  - 👥 **Participants Preview**: Xem nhanh danh sách người đua + Avatar ngay trước khi xuất phát
+  - ⚡ **Direct Action**: Nút "Bắt đầu đua" trong quản lý mở ngay modal xuất phát
+
+### Fixed
+- 🐛 **CSV Encoding**: Sửa lỗi font tiếng Việt khi mở file CSV bằng Excel (thêm BOM header)
+- 🐛 **Duplicate Modal**: Xóa code render overlay cũ gây chồng chéo
+
+### Highlights
+- 📊 **Full History**: Lưu lại mọi khoảnh khắc chiến thắng
+- 🎯 **Flexible Roster**: Dễ dàng chọn ai đua/ai nghỉ mà không cần xóa đi xóa lại
+- 🌏 **Vietnamese Friendly**: Export Excel chuẩn font tiếng Việt 100%
+
+---
+
 ## [0.6.0-alpha] - 2026-02-05
 
 ### Added
@@ -202,6 +233,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 | Version | Date | Highlights |
 |---------|------|------------|
+| 0.9.0-alpha | 2026-02-05 | History Export (CSV/JSON), Participant Exclude, New Start Modal |
 | 0.6.0-alpha | 2026-02-05 | Import CSV/Excel, Participant Manager, Avatars |
 | 0.5.0-alpha | 2026-02-05 | Leaderboard Tracker, DNF Logic, Manual Results |
 | 0.4.0-alpha | 2026-02-05 | Settings Panel, Race Tracker, Logic Improvements |

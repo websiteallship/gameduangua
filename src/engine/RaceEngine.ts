@@ -128,82 +128,93 @@ export class RaceEngine {
 
     /**
      * Gán thời gian về đích dựa trên ranking
-     * Top 1-3: gap nhỏ (sát nút, kịch tính)
-     * Top 4+: gap lớn hơn (rõ ràng)
+     * Top 1-3: gap ~2s mỗi người
+     * Top 4-5: gap 1-3s mỗi người
+     * Top 6+ (trong TopN): gap phù hợp với thời gian còn lại
+     * Ngoài TopN: DNF (không về đích)
      */
     private assignFinishTimes(rankedHorses: HorseEntity[]): RaceResult[] {
-        // Winner finishes at 85-90% of race duration
-        // This leaves room for all TopN to finish before time runs out
         const topN = this.config.topN;
         const duration = this.config.duration;
 
-        // Calculate base gap for Top 3 based on duration
-        // 30s race = 2s gap, 60s race = 4s gap (scales linearly)
-        const top3BaseGap = (duration / 1000) * (2 / 30); // 2s per 30s of duration
+        // === PHẦN 1: Tính thời gian cho TopN ===
+        // Winner finishes at 70% of race duration to leave room for all TopN
+        const winnerFinishPercent = 0.70;
+        const winnerTime = duration * winnerFinishPercent;
 
-        // Estimate total time needed for all TopN finishers
-        // Top 3: top3BaseGap each, Top 4-N: 1-3s each
-        const estimatedTop3Time = 3 * top3BaseGap * 1000;
-        const estimatedTop4ToNTime = Math.max(0, topN - 3) * 2000; // avg 2s each
-        const totalTopNTime = estimatedTop3Time + estimatedTop4ToNTime;
+        // Time remaining for TopN finishers (from winner to 95% of duration)
+        const maxFinishTime = duration * 0.95;
 
-        // Winner finishes at time that allows all TopN to finish by 95-98%
-        const safeFinishPercent = Math.min(0.90, 0.95 - (totalTopNTime / duration));
-        const baseFinishPercent = Math.max(0.75, safeFinishPercent);
-        const baseTime = duration * baseFinishPercent;
+        // Calculate gaps for each position
+        const finishTimes: (number | undefined)[] = [];
+        let currentTime = winnerTime;
 
-        let prevTime = baseTime;
-
-        return rankedHorses.map((horse, rankIndex) => {
-            let gap = 0;
-
-            if (rankIndex === 0) {
-                gap = 0; // Winner
-            } else if (rankIndex < 3) {
-                // Top 2-3: Clear gaps based on duration (2s for 30s, 4s for 60s)
-                const minGap = top3BaseGap * 1000 * 0.8;  // 80% of base gap
-                const maxGap = top3BaseGap * 1000 * 1.2;  // 120% of base gap
-                gap = minGap + Math.random() * (maxGap - minGap);
-            } else if (rankIndex < topN) {
-                // Top 4 to TopN: Random 1-3s gaps for clear identification
-                const minGap = 1000;
-                const maxGap = 3000;
-                gap = minGap + Math.random() * (maxGap - minGap);
+        for (let i = 0; i < rankedHorses.length; i++) {
+            if (i === 0) {
+                // Winner
+                finishTimes.push(currentTime);
+            } else if (i < 3) {
+                // Top 2-3: gap ~2s (1.5s - 2.5s)
+                const gap = 1500 + Math.random() * 1000;
+                currentTime += gap;
+                finishTimes.push(currentTime);
+            } else if (i < 5 && i < topN) {
+                // Top 4-5: gap 1-3s
+                const gap = 1000 + Math.random() * 2000;
+                currentTime += gap;
+                finishTimes.push(currentTime);
+            } else if (i < topN) {
+                // Top 6+ trong TopN: chia đều thời gian còn lại
+                const remaining = topN - i;
+                const timeLeft = maxFinishTime - currentTime;
+                const avgGap = timeLeft / (remaining + 1);
+                const gap = avgGap * (0.8 + Math.random() * 0.4); // 80-120% of avg
+                currentTime += Math.max(500, gap); // min 0.5s gap
+                finishTimes.push(Math.min(currentTime, maxFinishTime));
             } else {
-                // Others: Smaller gaps (0.5-1s), they don't need clear separation
-                const minGap = 500;
-                const maxGap = 1000;
-                gap = minGap + Math.random() * (maxGap - minGap);
+                // Ngoài TopN: random 50% chance DNF
+                const isDNF = Math.random() < 0.5;
+                if (isDNF) {
+                    finishTimes.push(undefined);
+                } else {
+                    // Về đích sau TopN với gap nhỏ (0.5-1.5s)
+                    const gap = 500 + Math.random() * 1000;
+                    currentTime += gap;
+                    // Đảm bảo không vượt quá duration
+                    if (currentTime < duration) {
+                        finishTimes.push(currentTime);
+                    } else {
+                        finishTimes.push(undefined); // DNF nếu quá thời gian
+                    }
+                }
             }
+        }
 
-            const calculatedFinishTime = prevTime + gap;
-
-            // Cap at race duration - horses exceeding this are DNF
-            if (calculatedFinishTime > duration) {
-                // This horse is DNF - set finishTime undefined (will not finish)
-                horse.rank = rankIndex + 1;
-                horse.finishTime = undefined;
-
-                return {
-                    horseId: horse.id,
-                    horseName: horse.name,
-                    rank: rankIndex + 1,
-                    finishTime: undefined, // DNF
-                    lane: horse.lane,
-                };
+        // === PHẦN 2: Đảm bảo TopN không vượt quá duration ===
+        // Scale lại nếu cần để tất cả TopN về đích
+        const lastTopNTime = finishTimes[topN - 1];
+        if (lastTopNTime && lastTopNTime > maxFinishTime) {
+            const scaleFactor = (maxFinishTime - winnerTime) / (lastTopNTime - winnerTime);
+            for (let i = 1; i < topN; i++) {
+                const time = finishTimes[i];
+                if (time !== undefined) {
+                    finishTimes[i] = winnerTime + (time - winnerTime) * scaleFactor;
+                }
             }
+        }
 
-            prevTime = calculatedFinishTime;
+        // === PHẦN 3: Tạo RaceResult ===
+        return rankedHorses.map((horse, rankIndex) => {
+            const finishTime = finishTimes[rankIndex];
 
-            // Update horse entity
             horse.rank = rankIndex + 1;
-            horse.finishTime = calculatedFinishTime;
+            horse.finishTime = finishTime;
 
             return {
                 horseId: horse.id,
                 horseName: horse.name,
                 rank: rankIndex + 1,
-                finishTime: calculatedFinishTime,
+                finishTime: finishTime, // undefined = DNF
                 lane: horse.lane,
             };
         });
@@ -315,9 +326,13 @@ export class RaceEngine {
             const trackLength = CONFIG.lanes.endX - CONFIG.lanes.startX;
             horse.x = CONFIG.lanes.startX + horse.progress * trackLength;
 
-            // Check if finished - only if horse has a valid finishTime (not DNF)
-            if (horse.progress >= 1 && !horse.finished && horse.finishTime !== undefined) {
+            // Check if finished - based on ACTUAL progress crossing finish line
+            if (horse.progress >= 1 && !horse.finished) {
                 horse.finished = true;
+                // Record actual finish time if not already set
+                if (horse.finishTime === undefined) {
+                    horse.finishTime = elapsed;
+                }
                 console.log(`🏆 ${horse.name} finished at rank ${horse.rank}!`);
             }
         }

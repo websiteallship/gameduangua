@@ -2,7 +2,7 @@
   "name": "horse-race-lucky-draw",
   "description": "Game đua ngựa quay số may mắn - Canvas 2D",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.9.0",
   "type": "module",
   "scripts": {
     "dev": "vite",

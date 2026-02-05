@@ -160,6 +160,33 @@ body {
   z-index: 1000;
 }
 
+/* Start Button - Icon style next to Settings */
+.start-btn {
+  position: absolute;
+  top: 20px;
+  right: 80px;
+  width: 50px;
+  height: 50px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4CAF50, #2E7D32);
+  font-size: 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  z-index: 100;
+  box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+}
+
+.start-btn:hover {
+  transform: scale(1.1);
+  box-shadow: 0 6px 25px rgba(76, 175, 80, 0.6);
+  background: linear-gradient(135deg, #66BB6A, #388E3C);
+}
+
+.start-btn:active {
+  transform: scale(0.95);
+}
+
 /* Settings Button */
 .settings-btn {
   position: absolute;
@@ -301,7 +328,28 @@ body {
 .import-section {
   border-top: 1px solid rgba(255, 255, 255, 0.1);
   padding-top: var(--spacing-lg);
+}
+
+/* History Section in Settings */
+.history-section {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: var(--spacing-lg);
   margin-top: var(--spacing-md);
+}
+
+.history-info {
+  margin-bottom: var(--spacing-md);
+  color: var(--color-text-secondary);
+}
+
+.history-info strong {
+  color: var(--color-accent-yellow);
+}
+
+.history-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
 }
 
 .import-actions {
@@ -694,7 +742,7 @@ body {
 .results-btn {
   position: absolute;
   top: 20px;
-  right: 80px;
+  right: 140px;
   width: 50px;
   height: 50px;
   border: none;
@@ -849,10 +897,11 @@ body {
   font-weight: 600;
   color: #fff;
   margin-bottom: 6px;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 180px;
+  text-align: center;
+  word-wrap: break-word;
+  white-space: normal;
+  line-height: 1.2;
 }
 
 .podium-horse-id {
@@ -904,9 +953,14 @@ body {
 }
 
 .podium-3rd .podium-block {
-  height: 130px;
+  height: 150px;
   background: linear-gradient(180deg, #CD7F32, #8B4513);
   box-shadow: 0 0 22px rgba(205, 127, 50, 0.4);
+}
+
+.podium-3rd .podium-name {
+  font-size: 14px;
+  max-width: 160px;
 }
 
 /* Top 4+ Flat Row */
@@ -968,13 +1022,214 @@ body {
 .podium-rest-name {
   font-size: 13px;
   color: #fff;
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  max-width: 140px;
+  word-wrap: break-word;
+  white-space: normal;
+  line-height: 1.2;
 }
 
 .podium-rest-horse {
   font-size: 10px;
   color: var(--color-text-secondary);
+}
+
+/* ================================
+   RACE START MODAL STYLES
+   ================================ */
+.race-start-panel {
+  min-width: 400px;
+  text-align: center;
+}
+
+.race-start-panel h2 {
+  font-size: 32px;
+  margin-bottom: var(--spacing-lg);
+}
+
+.race-start-info {
+  font-size: 18px;
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.race-start-count {
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--color-accent-green);
+  margin-bottom: var(--spacing-xl);
+}
+
+.btn-go {
+  background: linear-gradient(135deg, #4CAF50, #2E7D32);
+  color: white;
+  font-size: 20px;
+  font-weight: bold;
+  padding: 16px 48px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4);
+  animation: pulse-green 2s infinite;
+}
+
+.btn-go:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 30px rgba(76, 175, 80, 0.6);
+}
+
+@keyframes pulse-green {
+
+  0%,
+  100% {
+    box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4);
+  }
+
+  50% {
+    box-shadow: 0 4px 30px rgba(76, 175, 80, 0.7);
+  }
+}
+
+/* Race Start Count Row */
+.race-start-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+
+.race-start-count-row span {
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--color-accent-green);
+}
+
+.btn-icon-view {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-icon-view:hover {
+  background: rgba(96, 165, 250, 0.3);
+  border-color: var(--color-accent-blue);
+  transform: scale(1.1);
+}
+
+/* ================================
+   PARTICIPANTS LIST MODAL STYLES
+   ================================ */
+.participants-list-panel {
+  min-width: 400px;
+  max-width: 90vw;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.participants-list-panel h2 {
+  font-size: 28px;
+  margin-bottom: var(--spacing-lg);
+  text-align: center;
+}
+
+.participants-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-lg);
+  justify-content: center;
+  padding: var(--spacing-md);
+}
+
+.participant-column {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+}
+
+.participant-column-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+
+.participant-column-item:hover {
+  background: rgba(96, 165, 250, 0.1);
+}
+
+.participant-column-item .participant-number {
+  min-width: 30px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.participant-column-item .participant-avatar-small {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-pink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.participant-column-item .participant-avatar-small img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.participant-column-item .participant-name-small {
+  font-size: 14px;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 150px;
+}
+
+/* ================================
+   PARTICIPANT EXCLUDE STYLES
+   ================================ */
+.participant-item.excluded {
+  opacity: 0.5;
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.participant-item.excluded .participant-name {
+  text-decoration: line-through;
+  color: var(--color-text-secondary);
+}
+
+.participant-item.excluded .participant-avatar {
+  filter: grayscale(80%);
+}
+
+.btn-exclude {
+  font-size: 16px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.participant-item:not(.excluded) .btn-exclude:hover {
+  background: rgba(239, 68, 68, 0.2);
+}
+
+.participant-item.excluded .btn-exclude:hover {
+  background: rgba(74, 222, 128, 0.2);
 }

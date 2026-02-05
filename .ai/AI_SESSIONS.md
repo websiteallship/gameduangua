@@ -278,23 +278,42 @@ root/
 
 ---
 
-## Template cho session mới
-
-```markdown
-## Session #X - YYYY-MM-DD HH:MM
+## Session #8 - 2026-02-05 12:05
 
 ### Mục tiêu
-- 
+Implement Race History, Participant Exclusion, and UX Improvements (v0.9.0)
 
 ### Đã hoàn thành
-- [ ] 
+- [x] **Race History System** (`src/core/RaceHistoryStorage.ts`)
+  - Tự động lưu kết quả phiên đua vào LocalStorage
+  - Export CSV (Excel UTF-8 BOM) và JSON
+  - Clear history & Session stats
+- [x] **Advanced Participant Management**
+  - Exclude/Include toggle (không cần xóa người chơi)
+  - Visual state cho người bị loại (mờ + gạch ngang)
+  - Hiển thị Active/Total count
+- [x] **New Race Start Modal**
+  - Modal HTML hiện đại thay thế canvas overlay cũ
+  - Nút xem trước danh sách người đua + Avatar
+  - Direct Action: "Bắt đầu đua" từ quản lý mở thẳng modal start
 
 ### Files đã tạo/sửa
-- 
+```
+src/core/
+├── RaceHistoryStorage.ts   [NEW]
+└── Game.ts                 [UPDATED - integrated history]
 
-### Vấn đề cần tiếp tục
-- [ ] 
+src/styles/
+└── main.css                [UPDATED - modals, history styles]
+
+root/
+├── index.html              [UPDATED - markup]
+├── package.json            [UPDATED - v0.9.0]
+└── CHANGELOG.md            [UPDATED]
+```
 
 ### Notes
-- 
-```
+- Đã bump version lên **0.9.0-alpha**
+- Đã fix lỗi font CSV bằng cách thêm BOM header
+- Build production thành công
+

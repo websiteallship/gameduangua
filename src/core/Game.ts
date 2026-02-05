@@ -13,6 +13,7 @@ import { Camera } from './Camera';
 import type { HorseData } from '../entities/Horse';
 import { CONFIG } from '../config';
 import { DataImporter, type ParticipantData, type ImportPreview } from './DataImporter';
+import { RaceHistoryStorage, type RaceWinner } from './RaceHistoryStorage';
 import { FireworksRenderer } from '../rendering/FireworksRenderer';
 
 // Leaderboard animation state
@@ -59,6 +60,7 @@ export class Game {
 
     // Import & Participant state
     private importedParticipants: ParticipantData[] = [];
+    private excludedParticipantIds: Set<string> = new Set(); // Excluded from race but not deleted
     private currentImportPreview: ImportPreview | null = null;
 
     // Target resolution for Full HD display
@@ -72,6 +74,9 @@ export class Game {
         this.setupRaceEngine();
         this.setupGameLoop();
         this.bindEvents();
+
+        // Initialize race history session
+        RaceHistoryStorage.initSession();
 
         console.log('🐴 Horse Race Lucky Draw initialized!');
         console.log(`Canvas: ${this.canvas.width}x${this.canvas.height}`);
@@ -186,8 +191,8 @@ export class Game {
         // Window resize handling
         window.addEventListener('resize', () => this.handleResize());
 
-        // Keyboard shortcuts for testing
-        window.addEventListener('keydown', (e) => this.handleKeyDown(e));
+        // Start button
+        this.setupStartButton();
 
         // Mouse wheel for leaderboard scroll
         this.canvas.addEventListener('wheel', (e) => this.handleLeaderboardScroll(e));
@@ -236,6 +241,8 @@ export class Game {
             if (durationValue) durationValue.textContent = `${this.raceSettings.duration / 1000}s`;
             // Sync participant count
             this.updateParticipantCount();
+            // Sync history display
+            this.updateHistoryDisplay();
         });
 
         // Manage button opens participant manager
@@ -277,6 +284,40 @@ export class Game {
             console.log('⚙️ Settings saved:', this.raceSettings);
             settingsModal.classList.add('hidden');
         });
+
+        // Race History Export Buttons
+        this.setupHistoryExportButtons();
+    }
+
+    private setupHistoryExportButtons(): void {
+        const exportCsvBtn = document.getElementById('export-history-csv-btn');
+        const exportJsonBtn = document.getElementById('export-history-json-btn');
+        const clearHistoryBtn = document.getElementById('clear-history-btn');
+
+        exportCsvBtn?.addEventListener('click', () => {
+            RaceHistoryStorage.exportSessionToCsv();
+        });
+
+        exportJsonBtn?.addEventListener('click', () => {
+            RaceHistoryStorage.exportToJson();
+        });
+
+        clearHistoryBtn?.addEventListener('click', () => {
+            if (confirm('Bạn có chắc muốn xóa toàn bộ lịch sử đua?')) {
+                RaceHistoryStorage.clearAll();
+                RaceHistoryStorage.initSession(); // Start new session
+                this.updateHistoryDisplay();
+                alert('Đã xóa lịch sử!');
+            }
+        });
+    }
+
+    private updateHistoryDisplay(): void {
+        const raceCountEl = document.getElementById('current-session-races');
+        if (raceCountEl) {
+            const races = RaceHistoryStorage.getCurrentSessionRaces();
+            raceCountEl.textContent = String(races.length);
+        }
     }
 
     private setupImportModal(): void {
@@ -542,14 +583,15 @@ export class Game {
             }
         });
 
-        // Start race with imported participants
+        // Start race with imported participants - show confirmation modal
         startRaceBtn?.addEventListener('click', () => {
-            if (this.importedParticipants.length < 2) {
+            const activeCount = this.getActiveParticipants().length;
+            if (activeCount < 2) {
                 alert('Cần ít nhất 2 người chơi để đua!');
                 return;
             }
             participantModal?.classList.add('hidden');
-            this.startRaceWithParticipants();
+            this.showRaceStartModal(); // Show confirmation modal instead of starting directly
         });
 
         // Add player form handling
@@ -616,8 +658,12 @@ export class Game {
         const participantList = document.getElementById('participant-list');
         const participantTotal = document.getElementById('participant-total');
 
+        // Count active (non-excluded) participants
+        const activeCount = this.importedParticipants.filter(p => !this.excludedParticipantIds.has(p.id)).length;
+        const totalCount = this.importedParticipants.length;
+
         if (participantTotal) {
-            participantTotal.textContent = String(this.importedParticipants.length);
+            participantTotal.textContent = `${activeCount}/${totalCount}`;
         }
 
         // Also update settings panel count
@@ -631,14 +677,20 @@ export class Game {
                 ? `<img src="${p.avatar}" alt="${p.name}">`
                 : initials;
 
+            const isExcluded = this.excludedParticipantIds.has(p.id);
+            const excludeIcon = isExcluded ? '➕' : '➖';
+            const excludeTitle = isExcluded ? 'Thêm vào phiên đua' : 'Loại khỏi phiên đua';
+            const excludedClass = isExcluded ? 'excluded' : '';
+
             return `
-                <div class="participant-item" data-id="${p.id}">
+                <div class="participant-item ${excludedClass}" data-id="${p.id}">
                     <span class="participant-index">${idx + 1}</span>
                     <div class="participant-avatar" data-id="${p.id}" title="Click để upload avatar">
                         ${avatarContent}
                     </div>
                     <span class="participant-name">${p.name}</span>
                     <div class="participant-actions">
+                        <button class="btn-icon btn-exclude" data-id="${p.id}" title="${excludeTitle}">${excludeIcon}</button>
                         <button class="btn-icon btn-delete" data-id="${p.id}" title="Xóa người chơi">🗑️</button>
                     </div>
                 </div>
@@ -653,6 +705,14 @@ export class Game {
             });
         });
 
+        // Bind exclude toggle button events
+        participantList.querySelectorAll('.btn-exclude').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const participantId = (btn as HTMLElement).dataset.id;
+                if (participantId) this.toggleParticipantExclude(participantId);
+            });
+        });
+
         // Bind delete button events
         participantList.querySelectorAll('.btn-delete').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -660,6 +720,22 @@ export class Game {
                 if (participantId) this.handleDeleteParticipant(participantId);
             });
         });
+    }
+
+    private toggleParticipantExclude(participantId: string): void {
+        if (this.excludedParticipantIds.has(participantId)) {
+            this.excludedParticipantIds.delete(participantId);
+        } else {
+            this.excludedParticipantIds.add(participantId);
+        }
+        this.renderParticipantList();
+    }
+
+    /**
+     * Get active participants (not excluded)
+     */
+    private getActiveParticipants(): ParticipantData[] {
+        return this.importedParticipants.filter(p => !this.excludedParticipantIds.has(p.id));
     }
 
     private handleDeleteParticipant(participantId: string): void {
@@ -728,7 +804,8 @@ export class Game {
     }
 
     private startRaceWithParticipants(): void {
-        const horseData: HorseData[] = this.importedParticipants.map((p, i) => ({
+        const activeParticipants = this.getActiveParticipants();
+        const horseData: HorseData[] = activeParticipants.map((p, i) => ({
             id: p.id,
             name: p.name,
             lane: i,
@@ -755,42 +832,152 @@ export class Game {
         }
     }
 
-    private handleKeyDown(e: KeyboardEvent): void {
-        const state = this.stateMachine.getState();
+    // Keyboard shortcuts removed - use Start button instead
+    private setupStartButton(): void {
+        const startBtn = document.getElementById('start-btn');
+        if (!startBtn) return;
 
-        switch (e.key) {
-            case ' ': // Spacebar
-                if (state === 'SETUP') {
-                    // Require imported participants
-                    if (this.importedParticipants.length >= 2) {
-                        this.startRaceWithParticipants();
-                    } else {
-                        alert('⚠️ Chưa có danh sách người chơi!\n\nVào Settings ⚙️ → Import CSV/Excel hoặc Quản lý để thêm người chơi.');
+        startBtn.addEventListener('click', () => {
+            const state = this.stateMachine.getState();
+
+            if (state === 'SETUP') {
+                if (this.importedParticipants.length >= 2) {
+                    // Show race start confirmation modal
+                    this.showRaceStartModal();
+                } else {
+                    alert('⚠️ Chưa có danh sách người chơi!\n\nVào Settings ⚙️ → Quản lý để thêm người chơi.');
+                }
+            } else if (state === 'FINISH' || state === 'RACING') {
+                // Reset to setup then show modal for new race
+                this.hideResultsModal();
+                this.stateMachine.transition('GO_HOME');
+                // Show modal for new race after reset
+                setTimeout(() => {
+                    if (this.stateMachine.getState() === 'SETUP' && this.importedParticipants.length >= 2) {
+                        this.showRaceStartModal();
                     }
-                } else if (state === 'READY') {
+                }, 100);
+            }
+        });
+
+        // Setup race start modal buttons
+        this.setupRaceStartModal();
+    }
+
+    private showRaceStartModal(): void {
+        const modal = document.getElementById('race-start-modal');
+        const countEl = document.getElementById('race-participant-count');
+
+        if (modal && countEl) {
+            const activeCount = this.getActiveParticipants().length;
+            countEl.textContent = `${activeCount} người tham gia`;
+            modal.classList.remove('hidden');
+        }
+    }
+
+    private hideRaceStartModal(): void {
+        const modal = document.getElementById('race-start-modal');
+        modal?.classList.add('hidden');
+    }
+
+    private setupRaceStartModal(): void {
+        const goBtn = document.getElementById('race-go-btn');
+        const cancelBtn = document.getElementById('race-cancel-btn');
+        const modal = document.getElementById('race-start-modal');
+
+        goBtn?.addEventListener('click', () => {
+            this.hideRaceStartModal();
+            // Start race
+            this.startRaceWithParticipants();
+            setTimeout(() => {
+                if (this.stateMachine.getState() === 'READY') {
                     this.stateMachine.transition('BEGIN_RACE');
                 }
-                break;
-            case 'Enter':
-                // Show results overlay when race is complete
-                if (state === 'RACING' && !this.raceEngine.isActive()) {
-                    this.stateMachine.transition('RACE_COMPLETE');
-                }
-                break;
-            case 'Escape':
-                if (state === 'RACING') {
-                    // Show results if race is complete, otherwise force finish
-                    if (!this.raceEngine.isActive()) {
-                        this.stateMachine.transition('RACE_COMPLETE');
-                    } else {
-                        // Force finish for testing
-                        this.stateMachine.transition('RACE_COMPLETE');
-                    }
-                } else if (state === 'FINISH' || state === 'REVIEW') {
-                    this.stateMachine.transition('GO_HOME');
-                }
-                break;
+            }, 300);
+        });
+
+        cancelBtn?.addEventListener('click', () => {
+            this.hideRaceStartModal();
+        });
+
+        // Click outside to close
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                this.hideRaceStartModal();
+            }
+        });
+
+        // View participants button
+        const viewParticipantsBtn = document.getElementById('view-participants-btn');
+        viewParticipantsBtn?.addEventListener('click', () => {
+            this.showParticipantsListModal();
+        });
+
+        // Setup participants list modal close
+        this.setupParticipantsListModal();
+    }
+
+    private showParticipantsListModal(): void {
+        const modal = document.getElementById('participants-list-modal');
+        const columnsContainer = document.getElementById('participants-columns');
+
+        if (!modal || !columnsContainer) return;
+
+        // Clear previous content
+        columnsContainer.innerHTML = '';
+
+        // Split into columns of max 10 each - show only active participants
+        const maxPerColumn = 10;
+        const participants = this.getActiveParticipants();
+        const columnCount = Math.ceil(participants.length / maxPerColumn);
+
+        for (let col = 0; col < columnCount; col++) {
+            const columnDiv = document.createElement('div');
+            columnDiv.className = 'participant-column';
+
+            const start = col * maxPerColumn;
+            const end = Math.min(start + maxPerColumn, participants.length);
+
+            for (let i = start; i < end; i++) {
+                const p = participants[i];
+                const initials = p.name.slice(0, 2).toUpperCase();
+                const avatarContent = p.avatar
+                    ? `<img src="${p.avatar}" alt="${p.name}">`
+                    : initials;
+
+                columnDiv.innerHTML += `
+                    <div class="participant-column-item">
+                        <span class="participant-number">#${i + 1}</span>
+                        <div class="participant-avatar-small">${avatarContent}</div>
+                        <span class="participant-name-small" title="${p.name}">${p.name}</span>
+                    </div>
+                `;
+            }
+
+            columnsContainer.appendChild(columnDiv);
         }
+
+        modal.classList.remove('hidden');
+    }
+
+    private hideParticipantsListModal(): void {
+        const modal = document.getElementById('participants-list-modal');
+        modal?.classList.add('hidden');
+    }
+
+    private setupParticipantsListModal(): void {
+        const closeBtn = document.getElementById('participants-list-close');
+        const modal = document.getElementById('participants-list-modal');
+
+        closeBtn?.addEventListener('click', () => {
+            this.hideParticipantsListModal();
+        });
+
+        modal?.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                this.hideParticipantsListModal();
+            }
+        });
     }
 
     private handleLeaderboardScroll(e: WheelEvent): void {
@@ -934,18 +1121,7 @@ export class Game {
             );
         }
 
-        // Draw "READY" overlay
-        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
-        this.ctx.fillRect(0, 0, this.TARGET_WIDTH, this.TARGET_HEIGHT);
-
-        this.ctx.fillStyle = '#FFD700';
-        this.ctx.font = 'bold 72px Arial';
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('SẴN SÀNG!', this.TARGET_WIDTH / 2, this.TARGET_HEIGHT / 2);
-
-        this.ctx.font = '28px Arial';
-        this.ctx.fillStyle = '#FFFFFF';
-        this.ctx.fillText('Nhấn SPACE để BẮT ĐẦU', this.TARGET_WIDTH / 2, this.TARGET_HEIGHT / 2 + 60);
+        // Old canvas overlay removed - now using HTML modal (race-start-modal)
     }
 
     private renderRacing(deltaTime: number): void {
@@ -1055,8 +1231,7 @@ export class Game {
             });
         }
 
-        // Draw results overlay
-        this.drawResultsOverlay();
+        // Results overlay removed - use Results button (🏆) instead
     }
 
     private renderReview(): void {
@@ -1416,58 +1591,7 @@ export class Game {
         }
     }
 
-    private drawResultsOverlay(): void {
-        const results = this.raceEngine.getTopN(this.raceSettings.topN);
-
-        // Semi-transparent overlay (height depends on number of winners)
-        const overlayHeight = 160 + results.length * 60;
-        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
-        this.ctx.beginPath();
-        this.ctx.roundRect(this.TARGET_WIDTH / 2 - 300, 100, 600, overlayHeight, 20);
-        this.ctx.fill();
-
-        // Title
-        this.ctx.fillStyle = '#FFD700';
-        this.ctx.font = 'bold 36px Arial';
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('🏆 KẾT QUẢ', this.TARGET_WIDTH / 2, 160);
-
-        // Results list with finish times
-        const medals = ['🥇', '🥈', '🥉'];
-        results.forEach((result, index) => {
-            const y = 220 + index * 60;
-            const rankIcon = index < 3 ? medals[index] : `#${index + 1}`;
-            const finishTimeSeconds = result.finishTime
-                ? (result.finishTime / 1000).toFixed(2)
-                : 'DNF';
-
-            // Rank and name
-            this.ctx.font = 'bold 24px Arial';
-            this.ctx.fillStyle = index < 3 ? '#FFFFFF' : '#CCCCCC';
-            this.ctx.textAlign = 'left';
-            this.ctx.fillText(
-                `${rankIcon} ${result.horseName}`,
-                this.TARGET_WIDTH / 2 - 250,
-                y
-            );
-
-            // Finish time
-            this.ctx.font = '20px Arial';
-            this.ctx.fillStyle = index < 3 ? '#4CAF50' : '#888888';
-            this.ctx.textAlign = 'right';
-            this.ctx.fillText(
-                `${finishTimeSeconds}s`,
-                this.TARGET_WIDTH / 2 + 250,
-                y
-            );
-        });
-
-        // Instructions
-        this.ctx.font = '16px Arial';
-        this.ctx.fillStyle = '#AAAAAA';
-        this.ctx.textAlign = 'center';
-        this.ctx.fillText('Nhấn ESC để quay về màn hình chính', this.TARGET_WIDTH / 2, 160 + overlayHeight - 30);
-    }
+    // drawResultsOverlay removed - using Results Modal instead
 
     // State lifecycle handlers
     private onStateChange(state: GameState): void {
@@ -1479,6 +1603,13 @@ export class Game {
 
     private onEnterSetup(): void {
         console.log('📋 Entering SETUP state');
+
+        // Reset results button visibility for new race
+        const resultsBtn = document.getElementById('results-btn');
+        resultsBtn?.classList.add('hidden');
+
+        // Hide results modal if open
+        this.hideResultsModal();
     }
 
     private onEnterReady(): void {
@@ -1592,25 +1723,39 @@ export class Game {
             const result = results[rankIndex];
             const podiumEntry = podiumTop3.children[displayIndex] as HTMLElement;
 
-            if (result && podiumEntry) {
-                const horse = horses.find(h => h.id === result.horseId);
-                const avatar = horse?.avatar;
-                const initials = result.horseName.slice(0, 2).toUpperCase();
-                const avatarContent = avatar
-                    ? `<img src="${avatar}" alt="${result.horseName}">`
-                    : initials;
+            // Debug log to find issue
+            console.log(`Podium ${rankIndex + 1}: result=`, result, `name="${result?.horseName}"`);
 
-                podiumEntry.innerHTML = `
-                    <div class="podium-avatar">${avatarContent}</div>
-                    <div class="podium-block">
-                        <div class="podium-rank">${medals[rankIndex]}</div>
-                        <div class="podium-name" title="${result.horseName}">${result.horseName}</div>
-                        <div class="podium-horse-id">🐴 #${result.lane + 1}</div>
-                    </div>
-                `;
-            } else if (podiumEntry) {
-                // Hide if not enough winners
-                podiumEntry.innerHTML = '';
+            if (podiumEntry) {
+                if (result) {
+                    const horse = horses.find(h => h.id === result.horseId);
+                    const avatar = horse?.avatar;
+                    // Force a name value - use result.horseName, or horse.name, or fallback
+                    const rawName = result.horseName || horse?.name || '';
+                    const displayName = rawName || `Ngựa #${result.lane + 1}`;
+                    const initials = displayName.slice(0, 2).toUpperCase() || '??';
+                    const avatarContent = avatar
+                        ? `<img src="${avatar}" alt="${displayName}">`
+                        : initials;
+
+                    podiumEntry.innerHTML = `
+                        <div class="podium-avatar">${avatarContent}</div>
+                        <div class="podium-block">
+                            <div class="podium-rank">${medals[rankIndex]}</div>
+                            <div class="podium-name" title="${displayName}">${displayName}</div>
+                            <div class="podium-horse-id">🐴 #${result.lane + 1}</div>
+                        </div>
+                    `;
+                } else {
+                    // No result for this position - show placeholder
+                    podiumEntry.innerHTML = `
+                        <div class="podium-avatar">--</div>
+                        <div class="podium-block">
+                            <div class="podium-rank">${medals[rankIndex]}</div>
+                            <div class="podium-name">Chưa có</div>
+                        </div>
+                    `;
+                }
             }
         });
 
@@ -1643,6 +1788,34 @@ export class Game {
 
         // Start fireworks
         this.fireworksRenderer.start();
+
+        // Auto-save race to history
+        this.saveRaceToHistory(results);
+    }
+
+    /**
+     * Save race results to history storage
+     */
+    private saveRaceToHistory(results: ReturnType<typeof this.raceEngine.getTopN>): void {
+        const horses = this.raceEngine.getHorses();
+
+        const winners: RaceWinner[] = results.map((result, idx) => {
+            const horse = horses.find(h => h.id === result.horseId);
+            return {
+                rank: idx + 1,
+                name: result.horseName || horse?.name || `Ngựa #${result.lane + 1}`,
+                horseLane: result.lane + 1,
+                finishTime: result.finishTime,
+                avatar: horse?.avatar,
+            };
+        });
+
+        RaceHistoryStorage.saveRace(
+            winners,
+            this.raceSettings.topN,
+            this.raceSettings.duration,
+            this.importedParticipants.length
+        );
     }
 
     private hideResultsModal(): void {
@@ -1660,17 +1833,16 @@ export class Game {
         const state = this.stateMachine.getState();
         const horses = this.raceEngine.getHorses();
         const finishedCount = horses.filter(h => h.finished).length;
-        const topN = this.raceSettings.topN;
 
         // Show button when:
-        // 1. In RACING state and at least topN horses have finished, OR
+        // 1. In RACING state and at least 1 horse has finished, OR
         // 2. In RACING state and race timer has completed (!isActive()), OR
         // 3. In FINISH state
-        const hasEnoughFinishers = state === 'RACING' && finishedCount >= topN;
+        const hasAnyFinisher = state === 'RACING' && finishedCount >= 1;
         const isRaceTimerDone = state === 'RACING' && !this.raceEngine.isActive();
         const isFinishState = state === 'FINISH';
 
-        if (hasEnoughFinishers || isRaceTimerDone || isFinishState) {
+        if (hasAnyFinisher || isRaceTimerDone || isFinishState) {
             resultsBtn.classList.remove('hidden');
         } else {
             resultsBtn.classList.add('hidden');
