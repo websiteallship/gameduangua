@@ -747,16 +747,16 @@ body {
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 0;
+  z-index: 10;
 }
 
 /* Results Panel */
 .results-panel {
   position: relative;
   z-index: 1;
-  min-width: 700px;
-  max-width: 900px;
-  max-height: 80vh;
+  min-width: 900px;
+  max-width: 1100px;
+  max-height: 85vh;
   overflow-y: auto;
   background: linear-gradient(135deg, rgba(20, 20, 40, 0.98), rgba(10, 10, 25, 0.99));
   border: 2px solid rgba(255, 215, 0, 0.3);
@@ -764,7 +764,7 @@ body {
 }
 
 .results-panel h2 {
-  font-size: 32px;
+  font-size: 40px;
   background: linear-gradient(135deg, #FFD700, #FFA500);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -786,8 +786,8 @@ body {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: var(--spacing-md);
-  min-height: 280px;
+  gap: var(--spacing-lg);
+  min-height: 360px;
 }
 
 /* Individual Podium Entry */
@@ -804,19 +804,19 @@ body {
 
 /* Avatar on top of podium */
 .podium-avatar {
-  width: 70px;
-  height: 70px;
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
   background: linear-gradient(135deg, var(--color-accent-purple), var(--color-accent-pink));
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 30px;
   font-weight: bold;
   color: white;
-  margin-bottom: -15px;
+  margin-bottom: -20px;
   z-index: 2;
-  border: 3px solid #fff;
+  border: 4px solid #fff;
   overflow: hidden;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
 }
@@ -833,23 +833,23 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  padding: 25px 20px 15px;
-  border-radius: 8px 8px 0 0;
-  min-width: 140px;
+  padding: 30px 28px 20px;
+  border-radius: 10px 10px 0 0;
+  min-width: 180px;
   text-align: center;
 }
 
 .podium-rank {
-  font-size: 28px;
-  margin-bottom: 8px;
+  font-size: 36px;
+  margin-bottom: 10px;
 }
 
 .podium-name {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
   color: #fff;
-  margin-bottom: 4px;
-  max-width: 120px;
+  margin-bottom: 6px;
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -865,16 +865,16 @@ body {
 
 /* 1st Place - GOLD */
 .podium-1st .podium-avatar {
-  width: 90px;
-  height: 90px;
+  width: 110px;
+  height: 110px;
   border-color: #FFD700;
-  box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+  box-shadow: 0 0 30px rgba(255, 215, 0, 0.7);
 }
 
 .podium-1st .podium-block {
-  height: 180px;
+  height: 220px;
   background: linear-gradient(180deg, #FFD700, #B8860B);
-  box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+  box-shadow: 0 0 40px rgba(255, 215, 0, 0.5);
 }
 
 .podium-1st .podium-name {
@@ -883,30 +883,30 @@ body {
 
 /* 2nd Place - SILVER */
 .podium-2nd .podium-avatar {
-  width: 75px;
-  height: 75px;
+  width: 95px;
+  height: 95px;
   border-color: #C0C0C0;
-  box-shadow: 0 0 20px rgba(192, 192, 192, 0.5);
+  box-shadow: 0 0 25px rgba(192, 192, 192, 0.6);
 }
 
 .podium-2nd .podium-block {
-  height: 140px;
+  height: 170px;
   background: linear-gradient(180deg, #C0C0C0, #808080);
-  box-shadow: 0 0 20px rgba(192, 192, 192, 0.4);
+  box-shadow: 0 0 25px rgba(192, 192, 192, 0.4);
 }
 
 /* 3rd Place - BRONZE */
 .podium-3rd .podium-avatar {
-  width: 70px;
-  height: 70px;
+  width: 85px;
+  height: 85px;
   border-color: #CD7F32;
-  box-shadow: 0 0 18px rgba(205, 127, 50, 0.5);
+  box-shadow: 0 0 22px rgba(205, 127, 50, 0.6);
 }
 
 .podium-3rd .podium-block {
-  height: 100px;
+  height: 130px;
   background: linear-gradient(180deg, #CD7F32, #8B4513);
-  box-shadow: 0 0 18px rgba(205, 127, 50, 0.4);
+  box-shadow: 0 0 22px rgba(205, 127, 50, 0.4);
 }
 
 /* Top 4+ Flat Row */

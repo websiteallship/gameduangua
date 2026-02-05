@@ -112,9 +112,8 @@ export class FireworksRenderer {
     private animate = (currentTime: number): void => {
         if (!this.isActive) return;
 
-        // Clear canvas with slight fade effect
-        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        // Clear canvas (transparent to not block modal below)
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
         // Create new burst at random intervals
         if (currentTime - this.lastBurstTime > this.BURST_INTERVAL) {
